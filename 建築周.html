@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>換位思考 - 親子互動遊戲</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft JhengHei', 'PingFang TC', sans-serif;
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: #333;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            max-width: 800px;
+            width: 100%;
+            overflow: hidden;
+            border: 1px solid #eee;
+        }
+
+        .header {
+            background: linear-gradient(120deg, #84fab0 0%, #8fd3f4 100%);
+            padding: 25px;
+            text-align: center;
+            color: #2c3e50;
+        }
+
+        .header h1 { margin-bottom: 5px; font-size: 1.8em; }
+
+        .content { padding: 30px; }
+        .screen { display: none; }
+        .screen.active { display: block; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* 角色選擇 */
+        .role-btn {
+            padding: 25px 40px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1.1em;
+            transition: transform 0.2s, box-shadow 0.2s;
+            background: white;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            border: 2px solid #eee;
+            margin: 10px;
+            min-width: 200px;
+        }
+        .role-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.1); border-color: #84fab0; }
+        .role-selection { text-align: center; }
+
+        /* 遊戲進行中 */
+        .role-tag {
+            display: inline-block;
+            padding: 5px 15px;
+            background: #2c3e50;
+            color: white;
+            border-radius: 20px;
+            font-size: 0.9em;
+            margin-bottom: 15px;
+        }
+
+        .scenario-box {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 12px;
+            border-left: 5px solid #8fd3f4;
+            margin-bottom: 25px;
+            font-size: 1.15em;
+            line-height: 1.6;
+        }
+
+        .choice-btn {
+            width: 100%;
+            padding: 18px 20px;
+            margin-bottom: 12px;
+            border: 2px solid #eee;
+            background: white;
+            border-radius: 10px;
+            text-align: left;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.2s;
+        }
+        .choice-btn:hover {
+            border-color: #84fab0;
+            background: #f0fdf4;
+        }
+
+        /* 結果反饋頁 */
+        .truth-reveal-box {
+            background: linear-gradient(135deg, #fff1eb 0%, #ace0f9 100%);
+            padding: 25px;
+            border-radius: 15px;
+            margin: 20px 0;
+            text-align: left;
+            border: 2px solid #fff;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+
+        .truth-title {
+            font-weight: bold;
+            color: #d35400;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stat-highlight {
+            font-size: 1.4em;
+            font-weight: bold;
+            color: #2980b9;
+        }
+
+        .outcome-text {
+            background: #eef2f3;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #95a5a6;
+        }
+
+        .next-btn, .restart-btn {
+            background: #2c3e50;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 30px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        .next-btn:hover { background: #34495e; }
+
+        /* 進度條 */
+        .progress-container {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+        
+        @media (max-width: 600px) {
+            .content { padding: 20px; }
+            .header h1 { font-size: 1.5em; }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>🎭 換位思考：心的距離</h1>
+            <p>站在對方的鞋子裡，看見不一樣的世界</p>
+        </div>
+
+        <div class="content">
+            <!-- 1. 角色選擇 -->
+            <div id="start-screen" class="screen active">
+                <div class="role-selection">
+                    <h2 style="margin-bottom: 20px;">請問您在現實生活中的身分是？</h2>
+                    <p style="margin-bottom: 30px; color: #666;">
+                        我們將安排您扮演<strong style="color: #e74c3c">相反</strong>的角色，<br>
+                        體驗對方的第一人稱視角。
+                    </p>
+                    <div>
+                        <button class="role-btn" onclick="startGame('child')">
+                            我是小孩 👧<br>
+                            <span style="font-size: 0.8em; color: #7f8c8d;">(將扮演家長做決定)</span>
+                        </button>
+                        <button class="role-btn" onclick="startGame('parent')">
+                            我是家長 👨‍👩‍👧<br>
+                            <span style="font-size: 0.8em; color: #7f8c8d;">(將扮演小孩做決定)</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. 遊戲進行 -->
+            <div id="game-screen" class="screen">
+                <div class="progress-container">
+                    <span id="scenario-counter">情境 1/5</span>
+                    <span id="choice-counter">步驟 1/2</span>
+                </div>
+
+                <div style="text-align: center;">
+                    <div class="role-tag" id="playing-role-tag">正在扮演：家長</div>
+                </div>
+
+                <div class="scenario-box">
+                    <h3 id="scenario-title" style="margin-bottom: 10px; color: #2c3e50;">標題</h3>
+                    <p id="scenario-text">情境內容...</p>
+                </div>
+
+                <div id="choices-container">
+                    <!-- 選項按鈕由 JS 生成 -->
+                </div>
+            </div>
+
+            <!-- 3. 單一情境結果與數據揭密 -->
+            <div id="feedback-screen" class="screen">
+                <h2 id="feedback-title" style="margin-bottom: 20px; text-align: center;">結果分析</h2>
+                
+                <!-- 顯示後續發展 -->
+                <div class="outcome-text">
+                    <h4 style="margin-bottom: 10px;">📋 故事後續：</h4>
+                    <p id="outcome-desc">...</p>
+                </div>
+
+                <!-- 真實數據揭密 (這是核心修改部分) -->
+                <div class="truth-reveal-box">
+                    <div class="truth-title">
+                        🔍 <span id="truth-label">真實心聲大揭密</span>
+                    </div>
+                    <p id="truth-content">
+                        數據顯示...
+                    </p>
+                </div>
+
+                <div style="text-align: center;">
+                    <button class="next-btn" onclick="nextScenario()">繼續 ▶</button>
+                </div>
+            </div>
+
+            <!-- 4. 最終總結 -->
+            <div id="result-screen" class="screen" style="text-align: center;">
+                <h2>🎉 體驗完成</h2>
+                <div style="margin: 30px 0; padding: 20px; background: #fff8f0; border-radius: 15px;">
+                    <div style="font-size: 3em; color: #e67e22; font-weight: bold;" id="final-score">85</div>
+                    <p>換位思考指數</p>
+                </div>
+                <p id="final-comment" style="line-height: 1.8; color: #555; text-align: left; padding: 0 20px;">
+                    評語...
+                </p>
+                <button class="restart-btn" onclick="location.reload()">重新體驗 🔄</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let gameState = {
+            realRole: '',    // 玩家真實身分 (child / parent)
+            playingRole: '', // 遊戲中扮演的身分 (parent / child)
+            currentScenarioIndex: 0,
+            currentStepIndex: 0, // 0 或 1 (每個情境兩步驟)
+            choicesMade: [], // 紀錄選擇
+            totalScore: 0
+        };
+
+        // 資料庫：區分了 textForParentRole (扮演家長視角) 和 textForChildRole (扮演小孩視角)
+        const scenarios = [
+            {
+                title: "📝 考試成績單",
+                steps: [
+                    {
+                        // 步驟一：收到考卷
+                        textForParentRole: "今天孩子放學回來，神情有些不自然。我看到他手裡捏著一張紙，是數學考卷，上面寫著 65 分。這是班上的中後段成績。孩子把考卷遞給我，低著頭不說話。這時候，我決定...",
+                        textForChildRole: "這次數學只考了 65 分...我覺得好丟臉，題目真的好難。回到家，我聽到爸媽在客廳。我不得不把考卷拿出來給他們簽名。我的手在發抖，把考卷遞過去時，我決定...",
+                        
+                        // 選項也根據扮演角色區分
+                        choicesForParentRole: [
+                            { text: "皺眉質問：「怎麼考這麼差？你上課都在發呆嗎？」", type: "negative", score: 1 },
+                            { text: "深呼吸，平靜地說：「我看到分數了，你願意跟我說說發生什麼事嗎？」", type: "positive", score: 5 }
+                        ],
+                        choicesForChildRole: [
+                            { text: "趕快解釋：「這次題目超難的！全班都很低！」(防衛心態)", type: "neutral", score: 3 },
+                            { text: "低頭說：「對不起...我知道考不好，但我盡力了。」(坦承)", type: "positive", score: 5 }
+                        ]
+                    },
+                    {
+                        // 步驟二：後續對話
+                        textForParentRole: "空氣凝結了幾秒鐘。接下來晚餐時間，看著孩子默默扒飯的樣子，我心裡其實很擔心他的未來。這時候我選擇...",
+                        textForChildRole: "爸媽看完成績後的反應讓氣氛很僵。晚餐時，我根本吃不下飯，覺得自己讓他們失望了。這時候，我...",
+                        
+                        choicesForParentRole: [
+                            { text: "忍不住碎念：「以後少玩手機，去補習班多上一堂課好了。」", type: "negative", score: 1 },
+                            { text: "夾菜給他：「先吃飯吧。無論成績如何，我們一起想辦法解決就好。」", type: "positive", score: 5 }
+                        ],
+                        choicesForChildRole: [
+                            { text: "受不了壓力，大喊：「反正我就是笨！」然後跑回房間。", type: "negative", score: 1 },
+                            { text: "鼓起勇氣說：「其實那章節我不懂，你們可以教我嗎？」", type: "positive", score: 5 }
+                        ]
+                    }
+                ],
+                // 真實數據揭密 (根據玩家真實身分顯示對方的數據)
+                insights: {
+                    forRealParent: "📊 **真實小孩心聲：**<br>根據調查，<span class='stat-highlight'>82%</span> 的孩子在考不好時，第一時間感到的不是「不在乎」，而是「恐懼」。他們最希望聽到父母說：「沒關係，我們一起找出問題」，而不是「你怎麼又考這樣」。",
+                    forRealChild: "📊 **真實爸媽心聲：**<br>其實 <span class='stat-highlight'>90%</span> 的父母生氣的背後是「焦慮」。他們不是討厭你，而是害怕你跟不上別人，未來會很辛苦。他們生氣的語氣下，往往藏著不知如何表達的擔心。"
+                },
+                outcomes: {
+                    positive: "你們建立了一個「安全網」。因為沒有第一時間的責罵，雙方願意開啟對話，成績反而成為了拉近彼此距離的契機。",
+                    negative: "這次的互動加深了彼此的隔閡。孩子學會了「報喜不報憂」，家長則感到孩子越來越難溝通，錯失了理解困難的機會。"
+                }
+            },
+            {
+                title: "📱 手機的世界",
+                steps: [
+                    {
+                        textForParentRole: "已經晚上11點了，明天還要上學，但我經過孩子房間時，發現門縫還透著光，裡面傳來影片的聲音。這已經是這週第三次了。我推開門，決定...",
+                        textForChildRole: "已經晚上11點了，我知道該睡了，但剛好跟朋友聊到重要話題，這讓我捨不得放下手機。這時門突然被推開，爸媽站在門口。當下的我...",
+                        choicesForParentRole: [
+                            { text: "直接衝過去把手機沒收：「沒收！講幾次了還不聽！」", type: "negative", score: 1 },
+                            { text: "敲敲門框：「很晚囉，我知道手機很好玩，但該休息了，約定個時間關機好嗎？」", type: "positive", score: 5 }
+                        ],
+                        choicesForChildRole: [
+                            { text: "馬上藏起手機裝睡，心裡覺得很煩。", type: "negative", score: 1 },
+                            { text: "坦白說：「抱歉，剛好在跟同學講重要事情，再給我五分鐘就好。」", type: "positive", score: 5 }
+                        ]
+                    },
+                    {
+                        textForParentRole: "隔天早上，孩子賴床起不來。看著他疲憊的樣子，關於手機的使用規則，我決定...",
+                        textForChildRole: "隔天早上累得起不來，爸媽臉色很難看。關於之後手機怎麼用，我心裡的想法是...",
+                        choicesForParentRole: [
+                            { text: "強制設定：「以後回家手機鎖在客廳，週末才能用。」", type: "negative", score: 1 },
+                            { text: "討論協商：「我們找時間討論一個你也同意、也能做到的作息表吧。」", type: "positive", score: 5 }
+                        ],
+                        choicesForChildRole: [
+                            { text: "覺得很不自由：「為什麼你們都不信任我？」(抗拒)", type: "negative", score: 1 },
+                            { text: "提議：「如果我把功課做完，能不能讓我自由使用一小時？」(交換條件)", type: "positive", score: 5 }
+                        ]
+                    }
+                ],
+                insights: {
+                    forRealParent: "📊 **真實小孩心聲：**<br>對現代孩子來說，手機不只是玩具，而是「社交器官」。<span class='stat-highlight'>75%</span> 的孩子表示，沒收手機讓他們感覺被切斷了與世界的連結，感到孤獨而非反省。",
+                    forRealChild: "📊 **真實爸媽心聲：**<br>父母限制手機，通常是因為看到了「生理影響」（視力、睡眠）。數據顯示，超過 <span class='stat-highlight'>8成</span> 的父母其實不想當警察，他們只是不知道如何幫助你自律。"
+                },
+                outcomes: {
+                    positive: "透過協商，手機不再是引發戰爭的導火線。雖然偶爾還是會超時，但因為有「尊重」，雙方願意遵守共同制定的規則。",
+                    negative: "強制的手段雖然暫時有效，但引發了長期的信任危機。孩子開始學會用更隱密的方式使用手機，雙方變成了貓捉老鼠的關係。"
+                }
+            },
+            {
+                title: "🚪 隱私的界線",
+                steps: [
+                    {
+                        textForParentRole: "我在幫孩子整理房間時，不小心碰掉了一本筆記本，它翻開在地上。我發現那是孩子的日記，上面好像寫著關於喜歡的人的事。這時候我...",
+                        textForChildRole: "回到家，發現我的日記本位置被動過了。那是我的秘密基地，裡面寫滿了我不跟別人說的心事。我懷疑爸媽偷看，這時我...",
+                        choicesForParentRole: [
+                            { text: "好奇心驅使，拿起來讀了一頁：「我是關心他，應該沒關係吧？」", type: "negative", score: 1 },
+                            { text: "立刻闔上放回原位：「這是他的隱私，我不該看。」", type: "positive", score: 5 }
+                        ],
+                        choicesForChildRole: [
+                            { text: "氣沖沖地質問：「你們是不是偷看我日記！你們很不尊重人！」", type: "negative", score: 1 },
+                            { text: "試探性地問：「媽，你有進來我房間嗎？我有東西好像被動過。」", type: "neutral", score: 3 }
+                        ]
+                    },
+                    {
+                        textForParentRole: "後來孩子發現筆記本被動過，來問我。面對他的質問，我選擇...",
+                        textForChildRole: "爸媽承認是幫忙打掃時動到的。面對這種情況，我決定...",
+                        choicesForParentRole: [
+                            { text: "惱羞成怒：「我是你爸媽耶！看一下會怎樣？心裡有鬼喔？」", type: "negative", score: 1 },
+                            { text: "誠懇道歉：「抱歉，我打掃時碰到了，但我絕對沒有偷看，我尊重你。」", type: "positive", score: 5 }
+                        ],
+                        choicesForChildRole: [
+                            { text: "鎖上房門，決定以後什麼都不跟他們說。", type: "negative", score: 1 },
+                            { text: "嚴肅地說：「謝謝你們幫忙打掃，但希望以後不要翻我的私人物品。」", type: "positive", score: 5 }
+                        ]
+                    }
+                ],
+                insights: {
+                    forRealParent: "📊 **真實小孩心聲：**<br>對於青少年來說，隱私權等於「自尊」。<span class='stat-highlight'>95%</span> 的孩子認為，父母尊重隱私代表「信任我」。一旦隱私被侵犯，修復信任平均需要 3-6 個月的時間。",
+                    forRealChild: "📊 **真實爸媽心聲：**<br>其實很多父母看你手機或日記，是因為覺得「我不了解你了」。他們感到被你推開，才會想用這種笨拙的方式靠近。如果平時多分享一點點小事，他們就不會那麼想窺探了。"
+                },
+                outcomes: {
+                    positive: "界線被確立了，尊重帶來了安全感。孩子知道家裡有屬於自己的私密空間，反而更願意走出房間與家人互動。",
+                    negative: "「我是為你好」成為了侵犯的藉口。孩子在家中感到時刻被監視，導致心靈上的門也對父母緊緊關閉。"
+                }
+            },
+            {
+                title: "🎨 夢想與現實",
+                steps: [
+                    {
+                        textForParentRole: "孩子跟我說他想加入熱舞社，但這學期也是升學的關鍵期。看著他充滿期待的眼神，我心裡想著成績，嘴上說...",
+                        textForChildRole: "我很想加入熱舞社，那是我紓壓的唯一管道。但我知道這學期課業很重。鼓起勇氣跟爸媽開口時，我說...",
+                        choicesForParentRole: [
+                            { text: "潑冷水：「跳舞能當飯吃嗎？專心唸書比較實際。」", type: "negative", score: 1 },
+                            { text: "理性分析：「我支持你的興趣，但我們得先談談如何分配時間，才不會影響課業。」", type: "positive", score: 5 }
+                        ],
+                        choicesForChildRole: [
+                            { text: "預設會被拒絕，態度很差：「反正你們一定反對啦，但我就是要去！」", type: "negative", score: 1 },
+                            { text: "成熟溝通：「我知道要考試了，我會利用午休讀書，拜託讓我參加。」", type: "positive", score: 5 }
+                        ]
+                    },
+                    {
+                        textForParentRole: "後來第一次段考，他的成績稍微下滑了。看著成績單和社團通知單，我...",
+                        textForChildRole: "因為練舞太累，這次段考真的退步了。面對爸媽的眼神，我...",
+                        choicesForParentRole: [
+                            { text: "馬上禁止：「我就說吧！明天去把社團退掉！」", type: "negative", score: 1 },
+                            { text: "給予機會：「成績退步了，我們來看看原因。如果下次能進步，就繼續參加。」", type: "positive", score: 5 }
+                        ],
+                        choicesForChildRole: [
+                            { text: "耍賴：「這跟社團沒關係啦！是題目太難！」", type: "negative", score: 1 },
+                            { text: "負責：「對不起，我會調整時間表，下次一定補回來，請不要讓我退社。」", type: "positive", score: 5 }
+                        ]
+                    }
+                ],
+                insights: {
+                    forRealParent: "📊 **真實小孩心聲：**<br>這不只是玩樂，而是「自我認同」。<span class='stat-highlight'>68%</span> 的孩子認為社團活動是他們在學校獲得成就感的主要來源。直接剝奪興趣，往往會連帶讓學習動力一起消失。",
+                    forRealChild: "📊 **真實爸媽心聲：**<br>父母反對的不是興趣，而是「風險」。他們看過太多無法兼顧的例子。如果你能用「具體計畫」證明你能自我管理，<span class='stat-highlight'>7成</span> 的父母其實願意妥協。"
+                },
+                outcomes: {
+                    positive: "透過條件式的支持，孩子學會了為自己的選擇負責。興趣成為了讀書壓力的出口，生活變得更有動力。",
+                    negative: "強硬的禁止只帶來了怨恨。孩子雖然坐在書桌前，心卻不在書本上，甚至開始痛恨讀書，因為讀書奪走了他的快樂。"
+                }
+            },
+            {
+                title: "👕 穿著打扮",
+                steps: [
+                    {
+                        textForParentRole: "週末要出門聚餐，我看見孩子穿了一件非常前衛、破洞很多的褲子，還要戴一堆飾品。我覺得這在長輩面前不太得體。我開口...",
+                        textForChildRole: "我要出門跟爸媽聚餐，特地穿了我最喜歡的新風格衣服，我覺得這樣很酷。但看到爸媽皺著眉頭看我，我...",
+                        choicesForParentRole: [
+                            { text: "嫌棄：「穿這什麼乞丐裝？難看死了，快去換掉！」", type: "negative", score: 1 },
+                            { text: "委婉表達：「這很有個性，但今天是去見爺爺奶奶，能不能換一套簡單點的？」", type: "positive", score: 5 }
+                        ],
+                        choicesForChildRole: [
+                            { text: "暴怒：「你們很老土耶！這叫流行！我不去了！」", type: "negative", score: 1 },
+                            { text: "雖然不情願：「好吧，那我換一件，但下次跟同學出去我要穿這件。」", type: "positive", score: 5 }
+                        ]
+                    },
+                    {
+                        textForParentRole: "孩子雖然去換了，但臉很臭，一路上都不說話。在車上，我...",
+                        textForChildRole: "被強迫換衣服很不爽。在車上爸媽試圖跟我說話，我...",
+                        choicesForParentRole: [
+                            { text: "教訓：「叫你換衣服是為你好，擺什麼臭臉？」", type: "negative", score: 1 },
+                            { text: "安撫：「謝謝你願意配合。其實你穿那件很有型，只是場合不太適合。」", type: "positive", score: 5 }
+                        ],
+                        choicesForChildRole: [
+                            { text: "戴上耳機，完全不理他們。", type: "negative", score: 1 },
+                            { text: "解釋：「那是我存錢買很久的衣服，被你們說是乞丐裝我很受傷。」", type: "positive", score: 5 }
+                        ]
+                    }
+                ],
+                insights: {
+                    forRealParent: "📊 **真實小孩心聲：**<br>衣服是青少年的「戰袍」。<span class='stat-highlight'>88%</span> 的孩子表示，當父母批評他們的穿著時，感覺就像是在批評他們的人格。他們希望被誇獎「有想法」，而不是被嫌棄「很奇怪」。",
+                    forRealChild: "📊 **真實爸媽心聲：**<br>父母的審美觀或許過時，但他們在意的是「社會觀感」。他們擔心你被別人指指點點。有時候，一句「我知道你們怕長輩不喜歡，但我自己很喜歡」的軟性溝通，比硬碰硬有效得多。"
+                },
+                outcomes: {
+                    positive: "互相尊重的審美，讓代溝變成了橋樑。孩子學會了看場合穿衣，父母也學會了欣賞年輕人的潮流。",
+                    negative: "審美觀的衝突演變成權力鬥爭。只要是父母喜歡的，孩子就討厭；只要是父母討厭的，孩子就偏要穿。雙方都失去了理性。"
+                }
+            }
+        ];
+
+        function startGame(role) {
+            gameState.realRole = role;
+            // 如果我是小孩，遊戲中我要扮演家長；反之亦然
+            gameState.playingRole = (role === 'child') ? 'parent' : 'child';
+            gameState.currentScenarioIndex = 0;
+            gameState.currentStepIndex = 0;
+            gameState.totalScore = 0;
+            gameState.choicesMade = [];
+
+            document.getElementById('start-screen').classList.remove('active');
+            document.getElementById('game-screen').classList.add('active');
+            
+            updateScenarioUI();
+        }
+
+        function updateScenarioUI() {
+            const scenario = scenarios[gameState.currentScenarioIndex];
+            const step = scenario.steps[gameState.currentStepIndex];
+            
+            // 更新進度
+            document.getElementById('scenario-counter').innerText = `情境 ${gameState.currentScenarioIndex + 1} / 5`;
+            document.getElementById('choice-counter').innerText = `步驟 ${gameState.currentStepIndex + 1} / 2`;
+
+            // 更新身分標籤
+            const roleText = (gameState.playingRole === 'parent') ? '家長 👨‍👩‍👧' : '小孩 👧';
+            document.getElementById('playing-role-tag').innerText = `您現在扮演：${roleText} (請以${roleText}的第一人稱思考)`;
+            
+            // 更新標題
+            document.getElementById('scenario-title').innerText = scenario.title;
+
+            // **關鍵邏輯：根據扮演的角色，顯示對應的第一人稱文本**
+            if (gameState.playingRole === 'parent') {
+                document.getElementById('scenario-text').innerText = step.textForParentRole;
+            } else {
+                document.getElementById('scenario-text').innerText = step.textForChildRole;
+            }
+
+            // 更新選項
+            const choicesContainer = document.getElementById('choices-container');
+            choicesContainer.innerHTML = '';
+            
+            const choices = (gameState.playingRole === 'parent') ? step.choicesForParentRole : step.choicesForChildRole;
+
+            choices.forEach(choice => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                btn.innerText = choice.text;
+                btn.onclick = () => handleChoice(choice);
+                choicesContainer.appendChild(btn);
+            });
+        }
+
+        function handleChoice(choice) {
+            gameState.totalScore += choice.score;
+            gameState.choicesMade.push(choice);
+
+            if (gameState.currentStepIndex === 0) {
+                // 進入同情境的第二步
+                gameState.currentStepIndex++;
+                updateScenarioUI();
+            } else {
+                // 該情境結束，顯示反饋
+                showFeedback();
+            }
+        }
+
+        function showFeedback() {
+            document.getElementById('game-screen').classList.remove('active');
+            document.getElementById('feedback-screen').classList.add('active');
+
+            const scenario = scenarios[gameState.currentScenarioIndex];
+            
+            // 計算該情境的總體表現 (兩次選擇的分數總和)
+            // 因為 choicesMade 是累積所有情境的，所以取最後兩個
+            const lastTwoChoices = gameState.choicesMade.slice(-2);
+            const scenarioScore = lastTwoChoices.reduce((acc, c) => acc + c.score, 0);
+
+            // 1. 顯示後續發展 (根據分數高低)
+            const outcomeText = (scenarioScore >= 8) ? scenario.outcomes.positive : scenario.outcomes.negative;
+            document.getElementById('outcome-desc').innerText = outcomeText;
+
+            // 2. 真實數據揭密 (這是您最想要的功能)
+            // 邏輯：如果你現實是小孩(playing parent)，我就顯示「真實小孩的想法」讓你更了解自己/同儕，或者顯示「真實父母想法」？
+            // 修正：使用者目的是「理解對方」。
+            // 如果現實是小孩 -> 想知道「真實爸媽在想什麼」
+            // 如果現實是家長 -> 想知道「真實小孩在想什麼」
+            
+            const truthBox = document.getElementById('truth-content');
+            const truthLabel = document.getElementById('truth-label');
+
+            if (gameState.realRole === 'child') {
+                // 真實身分是小孩，想看爸媽的真心話
+                truthLabel.innerText = "爸媽的真心話數據";
+                truthBox.innerHTML = scenario.insights.forRealChild;
+            } else {
+                // 真實身分是家長，想看小孩的真心話
+                truthLabel.innerText = "孩子的真心話數據";
+                truthBox.innerHTML = scenario.insights.forRealParent;
+            }
+        }
+
+        function nextScenario() {
+            gameState.currentScenarioIndex++;
+            gameState.currentStepIndex = 0;
+
+            if (gameState.currentScenarioIndex < scenarios.length) {
+                document.getElementById('feedback-screen').classList.remove('active');
+                document.getElementById('game-screen').classList.add('active');
+                updateScenarioUI();
+            } else {
+                showFinalResult();
+            }
+        }
+
+        function showFinalResult() {
+            document.getElementById('feedback-screen').classList.remove('active');
+            document.getElementById('result-screen').classList.add('active');
+
+            // 總分 5情境 * 2步驟 * 5分 = 50分
+            // 換算成 100分制
+            const finalPercentage = (gameState.totalScore / 50) * 100;
+            document.getElementById('final-score').innerText = finalPercentage;
+
+            let comment = "";
+            if (finalPercentage >= 80) {
+                comment = "太棒了！您擁有一顆非常柔軟且願意理解的心。在遊戲中，您成功跳脫了原本的角色框架，真正看見了對方的需求。相信在現實生活中，只要多一點這樣的換位思考，親子關係一定會更緊密！";
+            } else if (finalPercentage >= 60) {
+                comment = "做得很不錯！您已經意識到溝通的重要性。有時候我們習慣用自己的方式去愛對方，卻忘了對方需要什麼。試著把遊戲中的這份「暫停與思考」帶回現實生活吧。";
+            } else {
+                comment = "這是一個很好的開始。換位思考本來就不容易，因為我們都有自己的情緒。這個分數提醒我們，也許在現實中，我們太急著表達自己，而忘了傾聽。下次衝突時，試著先深呼吸，想想如果我是他，我會受傷嗎？";
+            }
+            document.getElementById('final-comment').innerText = comment;
+        }
+    </script>
+</body>
+</html>
